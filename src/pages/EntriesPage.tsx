@@ -26,18 +26,20 @@ export default function EntriesPage() {
   const { token } = useAuth();
   const { site } = useSites();
   const latest = useLatestDataDay(token, site?.siteId ?? null);
-  const [day, setDay] = useState<Date | null>(null);
+  const [day, setDay] = useState<Date>(() => new Date());
+  const [pickedByUser, setPickedByUser] = useState(false);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<EntryExitResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!day && latest.day) setDay(latest.day);
-  }, [latest.day, day]);
+    if (!pickedByUser && latest.day) setDay(latest.day);
+  }, [latest.day, pickedByUser]);
 
   useEffect(() => {
-    setDay(null);
+    setDay(new Date());
+    setPickedByUser(false);
     setPage(1);
   }, [site?.siteId]);
 
@@ -79,7 +81,13 @@ export default function EntriesPage() {
       <div className="page-head">
         <h1>Crowd Entries</h1>
         <div className="page-head__actions">
-          {day && <DayPicker day={day} onChange={setDay} />}
+          <DayPicker
+            day={day}
+            onChange={(next) => {
+              setPickedByUser(true);
+              setDay(next);
+            }}
+          />
         </div>
       </div>
 
@@ -113,7 +121,7 @@ export default function EntriesPage() {
                 <tr>
                   <td colSpan={7}>
                     <div className="empty">
-                      No entries recorded for {day ? prettyDate(day) : 'this day'}.
+                      No entries recorded for {prettyDate(day)}.
                     </div>
                   </td>
                 </tr>

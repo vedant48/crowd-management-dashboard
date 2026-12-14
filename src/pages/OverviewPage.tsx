@@ -34,14 +34,17 @@ export default function OverviewPage() {
   const { site, loading: sitesLoading, error: sitesError } = useSites();
   const { latestOccupancy } = useRealtime();
   const latest = useLatestDataDay(token, site?.siteId ?? null);
-  const [day, setDay] = useState<Date | null>(null);
+  const [day, setDay] = useState<Date>(() => new Date());
+  const [pickedByUser, setPickedByUser] = useState(false);
+
+  // Swap to the most recent day with activity unless the reader already chose a date.
+  useEffect(() => {
+    if (!pickedByUser && latest.day) setDay(latest.day);
+  }, [latest.day, pickedByUser]);
 
   useEffect(() => {
-    if (!day && latest.day) setDay(latest.day);
-  }, [latest.day, day]);
-
-  useEffect(() => {
-    setDay(null);
+    setDay(new Date());
+    setPickedByUser(false);
   }, [site?.siteId]);
 
   const metrics = useDayMetrics(token, site?.siteId ?? null, day);
@@ -90,14 +93,20 @@ export default function OverviewPage() {
       <div className="page-head">
         <h1>Overview</h1>
         <div className="page-head__actions">
-          {day && <DayPicker day={day} onChange={setDay} />}
+          <DayPicker
+            day={day}
+            onChange={(next) => {
+              setPickedByUser(true);
+              setDay(next);
+            }}
+          />
         </div>
       </div>
 
       {dayIsEmpty && (
         <div className="banner">
           <span>
-            No activity recorded on {day ? prettyDate(day) : 'this day'} for {site?.name ?? 'this site'}.
+            No activity recorded on {prettyDate(day)} for {site?.name ?? 'this site'}.
             {latest.day && !latestDayIsToday
               ? ' The most recent day with data is ' + prettyDate(latest.day) + '.'
               : ' The generator behind these endpoints is not running, so today has no rows yet.'}
@@ -107,7 +116,7 @@ export default function OverviewPage() {
               type="button"
               className="btn btn--primary"
               style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: 12, whiteSpace: 'nowrap' }}
-              onClick={() => setDay(latest.day)}
+              onClick={() => setDay(latest.day as Date)}
             >
               Jump to {prettyDate(latest.day)}
             </button>

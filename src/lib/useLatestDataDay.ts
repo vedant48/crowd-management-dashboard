@@ -4,8 +4,13 @@ import { parseLocal } from './format';
 
 const CACHE_PREFIX = 'cms.latestDay.';
 const CACHE_TTL_MS = 30 * 60 * 1000;
-const CHUNK_DAYS = 45;
-const CHUNKS = 5;
+
+/** Newest first. Each window is only requested if the previous one had no activity. */
+const WINDOWS: { days: number; fromDaysAgo: number }[] = [
+  { days: 30, fromDaysAgo: 0 },
+  { days: 90, fromDaysAgo: 30 },
+  { days: 280, fromDaysAgo: 120 },
+];
 
 interface Cached {
   iso: string;
@@ -33,70 +38,47 @@ function writeCache(siteId: string, day: Date) {
 }
 
 /**
- * The staging analytics datasets only cover the days the generator actually ran,
- * and it is not running for the current day. Asking the API for one very wide
- * window is slow (the endpoints stream NDJSON), so we probe a few bounded windows
- * in parallel, newest first, and take the most recent day that has activity.
- * The answer is cached per site so a repeat visit opens straight away.
+ * The staging datasets only cover the days the generator actually ran, and it is
+ * not running for the current day. Asking for one very wide window is slow - these
+ * endpoints stream NDJSON - so the search runs in the background, newest window
+ * first, and stops as soon as it finds a day with activity. The dashboard paints
+ * from today's data immediately and swaps to the found day when it arrives.
  */
 export function useLatestDataDay(token: string | null, siteId: string | null) {
-  const [state, setState] = useState<{ loading: boolean; day: Date | null; error: string | null }>({
-    loading: true,
-    day: null,
-    error: null,
-  });
+  const [state, setState] = useState<{ loading: boolean; day: Date | null }>({ loading: true, day: null });
 
   useEffect(() => {
     if (!token || !siteId) return;
     const cached = readCache(siteId);
     if (cached) {
-      setState({ loading: false, day: cached, error: null });
+      setState({ loading: false, day: cached });
       return;
     }
 
     let cancelled = false;
-    setState({ loading: true, day: null, error: null });
+    setState({ loading: true, day: null });
 
-    const now = Date.now();
-    const chunkMs = CHUNK_DAYS * 86_400_000;
-    const windows = Array.from({ length: CHUNKS }, (_, index) => {
-      const to = now - index * chunkMs;
-      return { index, from: to - chunkMs, to };
-    });
-
-    Promise.all(
-      windows.map(async (window) => {
-        try {
-          const res = await api.occupancy(token, siteId, window.from, window.to);
-          return { index: window.index, buckets: res.buckets };
-        } catch {
-          return { index: window.index, buckets: [] };
-        }
-      }),
-    )
-      .then((results) => {
+    (async () => {
+      const now = Date.now();
+      for (const window of WINDOWS) {
         if (cancelled) return;
-        const ordered = [...results].sort((a, b) => a.index - b.index);
-        for (const result of ordered) {
-          const latest = [...result.buckets].reverse().find((bucket) => bucket.avg > 0);
+        const to = now - window.fromDaysAgo * 86_400_000;
+        const from = to - window.days * 86_400_000;
+        try {
+          const res = await api.occupancy(token, siteId, from, to);
+          const latest = [...res.buckets].reverse().find((bucket) => bucket.avg > 0);
           if (latest) {
             const day = parseLocal(latest.local);
             writeCache(siteId, day);
-            setState({ loading: false, day, error: null });
+            if (!cancelled) setState({ loading: false, day });
             return;
           }
+        } catch {
+          /* try the next window; a failure here must not block the dashboard */
         }
-        // Nothing in the probed window: fall back to today so the dashboard still renders.
-        setState({ loading: false, day: new Date(), error: null });
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setState({
-          loading: false,
-          day: new Date(),
-          error: err instanceof Error ? err.message : 'Could not reach the analytics service.',
-        });
-      });
+      }
+      if (!cancelled) setState({ loading: false, day: null });
+    })();
 
     return () => {
       cancelled = true;
