@@ -21,7 +21,7 @@ Email and password, with a show/hide toggle on the password. A failed sign-in sh
 
 ![Overview dashboard](docs/screenshots/overview.png)
 
-Three summary cards - live occupancy, today's footfall, average dwell time - each with a sparkline and a comparison against the same day before. Under them, the occupancy timeline for the day, then the demographics row: a donut with the male/female split and a line chart of both counts across the day.
+Three summary cards - live occupancy, today's footfall, average dwell time - each with a sparkline and a comparison against the same day before. Under them, the occupancy timeline for the day, then the demographics row: a donut with the male/female split and a line chart of both counts across the day. Occupancy over a day sits in a narrow band well above zero, so the vertical axis starts at a rounded value just under the day's low point and says so under the chart; the tooltip reports the exact bucket value.
 
 ![Demographics row](docs/screenshots/overview-demographics.png)
 
@@ -29,7 +29,7 @@ Three summary cards - live occupancy, today's footfall, average dwell time - eac
 
 ![Crowd entries table](docs/screenshots/entries.png)
 
-Every visit for the selected day, paginated ten at a time, newest first. Name, sex, zone, entry and exit times, dwell time and the zone's severity. A visitor who has not left yet is marked "Still inside" rather than shown a blank, which is how you spot who is in the building right now.
+Every visit for the selected day, paginated ten at a time: name, sex, zone, entry and exit times, dwell time and the zone's severity. The segmented control switches between **Completed**, the default, and **In venue now**. The API pages the whole day and the newest visits are the ones still in the building, so the completed view pages from the far end of the day, and a visitor who has not left yet is marked "Still inside" rather than shown a blank.
 
 ### Alerts
 
