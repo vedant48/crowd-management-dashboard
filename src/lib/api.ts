@@ -83,24 +83,72 @@ export async function login(email: string, password: string): Promise<{ token: s
   };
 }
 
+/**
+ * The analytics endpoints aggregate raw NDJSON on the server, so a wide time
+ * window can take a while. Requests go through a small queue to keep the
+ * staging API from being hit with everything at once, they time out rather than
+ * hanging, and a gateway error is retried once before it is surfaced.
+ */
+const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_IN_FLIGHT = 3;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
+async function withSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_IN_FLIGHT) {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  inFlight += 1;
+  try {
+    return await task();
+  } finally {
+    inFlight -= 1;
+    waiting.shift()?.();
+  }
+}
+
+async function request<T>(path: string, init: RequestInit, attempt = 0): Promise<T> {
+  return withSlot(async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API_BASE}${path}`, { ...init, signal: controller.signal });
+      if (res.status === 401) throw new ApiError('Your session expired. Please sign in again.', 401);
+      if (!res.ok) {
+        if ([502, 503, 504].includes(res.status) && attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          return request<T>(path, init, attempt + 1);
+        }
+        throw new ApiError(
+          res.status === 504 || res.status === 502
+            ? 'The analytics service timed out. It aggregates raw data per request, so wide ranges can be slow - try again in a moment.'
+            : `Request to ${path} failed (${res.status}).`,
+          res.status,
+        );
+      }
+      return (await res.json()) as T;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new ApiError('The analytics service took too long to answer. Try again in a moment.', 504);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
+
 async function post<T>(path: string, body: unknown, token: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  return request<T>(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
-  if (res.status === 401) throw new ApiError('Your session expired. Please sign in again.', 401);
-  if (!res.ok) throw new ApiError(`Request to ${path} failed (${res.status}).`, res.status);
-  return (await res.json()) as T;
 }
 
 export const api = {
-  sites: async (token: string): Promise<Site[]> => {
-    const res = await fetch(`${API_BASE}/api/sites`, { headers: { Authorization: `Bearer ${token}` } });
-    if (res.status === 401) throw new ApiError('Your session expired. Please sign in again.', 401);
-    if (!res.ok) throw new ApiError(`Could not load sites (${res.status}).`, res.status);
-    return (await res.json()) as Site[];
-  },
+  sites: (token: string): Promise<Site[]> =>
+    request<Site[]>('/api/sites', { headers: { Authorization: `Bearer ${token}` } }),
   footfall: (token: string, siteId: string, fromUtc: number, toUtc: number) =>
     post<FootfallResponse>('/api/analytics/footfall', { siteId, fromUtc, toUtc }, token),
   dwell: (token: string, siteId: string, fromUtc: number, toUtc: number) =>

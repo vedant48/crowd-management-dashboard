@@ -124,7 +124,18 @@ export default function OverviewPage() {
         </div>
       )}
 
-      {metrics.error && <div className="form-error" style={{ marginBottom: 18 }}>{metrics.error}</div>}
+      {metrics.error && (
+        <div className="form-error" style={{ marginBottom: 18, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>{metrics.error}</span>
+          <button
+            type="button"
+            onClick={metrics.retry}
+            style={{ marginLeft: 'auto', border: 0, background: 'transparent', color: '#8d2f24', fontWeight: 600, textDecoration: 'underline' }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       <p className="section-label">Occupancy</p>
       <section className="card">

@@ -32,6 +32,7 @@ export default function EntriesPage() {
   const [data, setData] = useState<EntryExitResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!pickedByUser && latest.day) setDay(latest.day);
@@ -70,7 +71,7 @@ export default function EntriesPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, site, day, page]);
+  }, [token, site, day, page, attempt]);
 
   const totalPages = data?.totalPages ?? 1;
   const pages = useMemo(() => pageWindow(page, Math.max(1, totalPages)), [page, totalPages]);
@@ -91,7 +92,18 @@ export default function EntriesPage() {
         </div>
       </div>
 
-      {error && <div className="form-error" style={{ marginBottom: 18 }}>{error}</div>}
+      {error && (
+        <div className="form-error" style={{ marginBottom: 18, display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setAttempt((n) => n + 1)}
+            style={{ marginLeft: 'auto', border: 0, background: 'transparent', color: '#8d2f24', fontWeight: 600, textDecoration: 'underline' }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
       <section className="card table-card">
         <div className="table-scroll">
