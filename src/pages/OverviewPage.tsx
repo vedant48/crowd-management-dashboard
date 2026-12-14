@@ -48,6 +48,16 @@ export default function OverviewPage() {
   }, [site?.siteId]);
 
   const metrics = useDayMetrics(token, site?.siteId ?? null, day, site?.timezone);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!metrics.loading) {
+      setSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlow(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [metrics.loading]);
 
   const occupancySeries = useMemo(
     () => metrics.occupancy.map((bucket) => ({ label: hourLabel(bucket.local), value: bucket.avg })),
@@ -103,7 +113,7 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {dayIsEmpty && (
+      {dayIsEmpty && !metrics.error && (
         <div className="banner">
           <span>
             No activity recorded on {prettyDate(day)} for {site?.name ?? 'this site'}.
@@ -121,6 +131,12 @@ export default function OverviewPage() {
               Jump to {prettyDate(latest.day)}
             </button>
           )}
+        </div>
+      )}
+
+      {metrics.loading && slow && (
+        <div className="banner">
+          <span>Still loading. The staging analytics endpoints aggregate the raw dataset on every request, so a day can take twenty seconds or more.</span>
         </div>
       )}
 
