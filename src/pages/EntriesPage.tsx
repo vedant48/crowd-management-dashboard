@@ -89,6 +89,18 @@ export default function EntriesPage() {
         const res = await api.entryExit(token, site.siteId, from, to, target, PAGE_SIZE);
         if (cancelled) return;
         totalPagesRef.current = res.totalPages;
+        // The first page of a view can land on a short page (the day does not
+        // divide evenly). Pull in the neighbouring page so the table opens full.
+        if (page === 1 && res.records.length < PAGE_SIZE) {
+          const neighbour = mode === 'completed' ? target - 1 : target + 1;
+          if (neighbour >= 1 && neighbour <= res.totalPages) {
+            const more = await api.entryExit(token, site.siteId, from, to, neighbour, PAGE_SIZE);
+            if (cancelled) return;
+            setData({ ...res, records: [...res.records, ...more.records] });
+            setError(null);
+            return;
+          }
+        }
         setData(res);
         setError(null);
       } catch (err) {
