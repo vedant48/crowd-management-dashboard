@@ -29,11 +29,13 @@ const SAMPLE_ZONES: { name: string; severity: Severity }[] = [
 ];
 const SAMPLE_SITES = ['Phoenix Marketcity Bengaluru', 'Dubai Mall', 'Tokyo Station'];
 
-function makeSampleAlert(): FeedAlert {
-  const zone = SAMPLE_ZONES[Math.floor(Math.random() * SAMPLE_ZONES.length)];
+function makeSampleAlert(
+  zone = SAMPLE_ZONES[Math.floor(Math.random() * SAMPLE_ZONES.length)],
+  atOffset = 0,
+): FeedAlert {
   const person = SAMPLE_PEOPLE[Math.floor(Math.random() * SAMPLE_PEOPLE.length)];
   const action: 'entry' | 'exit' = Math.random() > 0.35 ? 'entry' : 'exit';
-  const at = Date.now();
+  const at = Date.now() - atOffset;
   return {
     id: `sample-${at}-${Math.random().toString(36).slice(2, 7)}`,
     action,
@@ -91,7 +93,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       setAlerts((prev) => [makeSampleAlert(), ...prev].slice(0, MAX_ALERTS));
       setUnread((n) => n + 1);
     };
-    push();
+    // Seed one event per zone so the feed shows all three severity styles at
+    // once instead of waiting for the random pick to land on each of them.
+    setAlerts((prev) =>
+      [
+        ...SAMPLE_ZONES.map((zone, index) => makeSampleAlert(zone, (index + 1) * 40_000)),
+        ...prev,
+      ].slice(0, MAX_ALERTS),
+    );
+    setUnread((n) => n + SAMPLE_ZONES.length);
     timerRef.current = window.setInterval(push, 5200);
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current);
