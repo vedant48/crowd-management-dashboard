@@ -89,7 +89,7 @@ export async function login(email: string, password: string): Promise<{ token: s
  * staging API from being hit with everything at once, they time out rather than
  * hanging, and a gateway error is retried once before it is surfaced.
  */
-const REQUEST_TIMEOUT_MS = 75_000;
+const REQUEST_TIMEOUT_MS = 100_000;
 const MAX_IN_FLIGHT = 4;
 let inFlight = 0;
 const waiting: (() => void)[] = [];

@@ -128,7 +128,7 @@ export default function EntriesPage() {
                   </tr>
                 ))}
 
-              {!loading && records.length === 0 && (
+              {!loading && !error && records.length === 0 && (
                 <tr>
                   <td colSpan={7}>
                     <div className="empty">
