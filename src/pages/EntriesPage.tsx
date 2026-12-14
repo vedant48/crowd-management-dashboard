@@ -3,12 +3,20 @@ import { useAuth } from '../AuthContext';
 import { useSites } from '../SiteContext';
 import { useLatestDataDay } from '../lib/useLatestDataDay';
 import { api } from '../lib/api';
-import type { EntryExitResponse } from '../lib/types';
+import type { EntryExitRecord, EntryExitResponse } from '../lib/types';
 import { clockLabel, dwellLabel, initials, prettyDate, zonedDayBounds } from '../lib/format';
 import DayPicker from '../components/DayPicker';
 import { IconChevron } from '../components/Icons';
 
 const PAGE_SIZE = 10;
+
+function sexLabel(gender: EntryExitRecord['gender']): string {
+  if (!gender) return '--';
+  const value = String(gender).toLowerCase();
+  if (value === 'male' || value === 'm') return 'Male';
+  if (value === 'female' || value === 'f') return 'Female';
+  return String(gender);
+}
 
 function pageWindow(current: number, total: number): (number | 'gap')[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -149,11 +157,17 @@ export default function EntriesPage() {
                         <span className="person__name">{record.personName}</span>
                       </div>
                     </td>
-                    <td title="The entry-exit endpoint does not return a gender field">--</td>
+                    <td>{sexLabel(record.gender)}</td>
                     <td>{record.zoneName}</td>
                     <td>{clockLabel(record.entryLocal)}</td>
-                    <td>{record.exitLocal ? clockLabel(record.exitLocal) : '--'}</td>
-                    <td>{dwellLabel(record.dwellMinutes)}</td>
+                    <td>
+                      {record.exitLocal ? (
+                        clockLabel(record.exitLocal)
+                      ) : (
+                        <span className="muted">Still inside</span>
+                      )}
+                    </td>
+                    <td>{record.dwellMinutes === null ? <span className="muted">--</span> : dwellLabel(record.dwellMinutes)}</td>
                     <td>
                       <span className={`pill pill--${record.severity}`} style={{ fontSize: 10.5 }}>
                         {record.severity}

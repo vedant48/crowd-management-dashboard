@@ -52,6 +52,7 @@ export interface DwellResponse {
 export interface EntryExitRecord {
   personId: string;
   personName: string;
+  gender?: 'male' | 'female' | string | null;
   zoneId: string;
   zoneName: string;
   severity: 'high' | 'medium' | 'low' | string;

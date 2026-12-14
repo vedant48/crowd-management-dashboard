@@ -536,3 +536,7 @@ table.entries tbody tr:hover { background: #fafbfb; }
   .page-head { flex-wrap: wrap; }
   .login__inner { width: 92vw; }
 }
+
+.muted {
+  color: #8b95a1;
+}
