@@ -59,11 +59,9 @@ export function useDayMetrics(token: string | null, siteId: string | null, day: 
         if (cancelled) return;
         setState((prev) => ({ ...prev, occupancy: occupancy.buckets, footfall }));
 
-        const [demographics, dwell, previousFootfall, previousDwell] = await Promise.all([
+        const [demographics, dwell] = await Promise.all([
           api.demographics(token, siteId, from, to),
           api.dwell(token, siteId, from, to),
-          api.footfall(token, siteId, previousFrom, from - 1).catch(() => null),
-          api.dwell(token, siteId, previousFrom, from - 1).catch(() => null),
         ]);
         if (cancelled) return;
         setState({
@@ -73,9 +71,18 @@ export function useDayMetrics(token: string | null, siteId: string | null, day: 
           demographics: demographics.buckets,
           footfall,
           dwell,
-          previousFootfall,
-          previousDwell,
+          previousFootfall: null,
+          previousDwell: null,
         });
+
+        // Yesterday's numbers only feed the comparison line under each card, so
+        // they land after the page is already readable.
+        const [previousFootfall, previousDwell] = await Promise.all([
+          api.footfall(token, siteId, previousFrom, from - 1).catch(() => null),
+          api.dwell(token, siteId, previousFrom, from - 1).catch(() => null),
+        ]);
+        if (cancelled) return;
+        setState((prev) => ({ ...prev, previousFootfall, previousDwell }));
       } catch (err: unknown) {
         if (cancelled) return;
         setState((prev) => ({

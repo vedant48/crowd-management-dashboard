@@ -59,6 +59,8 @@ export function useLatestDataDay(token: string | null, siteId: string | null) {
     setState({ loading: true, day: null });
 
     (async () => {
+      // Give the visible dashboard first use of the request queue.
+      await new Promise((resolve) => setTimeout(resolve, 2500));
       const now = Date.now();
       for (const window of WINDOWS) {
         if (cancelled) return;

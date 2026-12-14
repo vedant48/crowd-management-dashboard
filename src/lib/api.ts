@@ -90,7 +90,7 @@ export async function login(email: string, password: string): Promise<{ token: s
  * hanging, and a gateway error is retried once before it is surfaced.
  */
 const REQUEST_TIMEOUT_MS = 30_000;
-const MAX_IN_FLIGHT = 3;
+const MAX_IN_FLIGHT = 4;
 let inFlight = 0;
 const waiting: (() => void)[] = [];
 
@@ -138,12 +138,52 @@ async function request<T>(path: string, init: RequestInit, attempt = 0): Promise
   });
 }
 
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * The analytics endpoints take 15-20 seconds per call on staging because they
+ * re-aggregate the raw dataset every time. Repeating a day you have already
+ * looked at should not cost that again, so responses are cached in
+ * sessionStorage for a few minutes, keyed by endpoint and request body.
+ */
+function cacheKey(path: string, body: unknown): string {
+  return `cms.cache:${path}:${JSON.stringify(body)}`;
+}
+
+function readCache<T>(key: string): T | null {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at: number; value: T };
+    if (Date.now() - parsed.at > CACHE_TTL_MS) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    return parsed.value;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(key: string, value: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), value }));
+  } catch {
+    /* storage is best effort */
+  }
+}
+
 async function post<T>(path: string, body: unknown, token: string): Promise<T> {
-  return request<T>(path, {
+  const key = cacheKey(path, body);
+  const cached = readCache<T>(key);
+  if (cached) return cached;
+  const fresh = await request<T>(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
+  writeCache(key, fresh);
+  return fresh;
 }
 
 export const api = {
