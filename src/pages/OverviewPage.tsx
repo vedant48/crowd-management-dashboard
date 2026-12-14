@@ -94,28 +94,24 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {!latestDayIsToday && latest.day && (
+      {dayIsEmpty && (
         <div className="banner">
           <span>
-            Opening on {prettyDate(latest.day)}: that is the most recent day with recorded activity for this site.
-            {day && day.toDateString() === new Date().toDateString()
-              ? ' Today has no rows yet - the generator that feeds these endpoints is not running right now.'
-              : ' Use the date control to move to another day.'}
+            No activity recorded on {day ? prettyDate(day) : 'this day'} for {site?.name ?? 'this site'}.
+            {latest.day && !latestDayIsToday
+              ? ' The most recent day with data is ' + prettyDate(latest.day) + '.'
+              : ' The generator behind these endpoints is not running, so today has no rows yet.'}
           </span>
-          <button
-            type="button"
-            className="btn btn--primary"
-            style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: 12 }}
-            onClick={() => setDay(latest.day)}
-          >
-            Jump to {prettyDate(latest.day)}
-          </button>
-        </div>
-      )}
-
-      {dayIsEmpty && latestDayIsToday && (
-        <div className="banner">
-          <span>No activity recorded for this day yet.</span>
+          {latest.day && !latestDayIsToday && (
+            <button
+              type="button"
+              className="btn btn--primary"
+              style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: 12, whiteSpace: 'nowrap' }}
+              onClick={() => setDay(latest.day)}
+            >
+              Jump to {prettyDate(latest.day)}
+            </button>
+          )}
         </div>
       )}
 
@@ -130,6 +126,7 @@ export default function OverviewPage() {
             current={liveOccupancy}
             previous={spark.length > 1 ? spark[Math.max(0, spark.length - 2)] : liveOccupancy}
             series={spark}
+            loading={metrics.loading}
           />
           <StatCard
             label="Today's Footfall"
@@ -137,6 +134,7 @@ export default function OverviewPage() {
             current={footfall}
             previous={prevFootfall}
             series={spark}
+            loading={metrics.loading}
           />
           <StatCard
             label="Avg Dwell Time"
@@ -144,6 +142,7 @@ export default function OverviewPage() {
             current={dwell}
             previous={prevDwell}
             series={spark}
+            loading={metrics.loading}
           />
         </div>
       </section>

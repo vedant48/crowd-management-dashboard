@@ -78,7 +78,7 @@ a { color: inherit; }
   font-weight: 600;
   letter-spacing: -0.5px;
   margin: 0;
-  max-width: 15ch;
+  max-width: 24ch;
 }
 
 .login__card {

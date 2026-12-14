@@ -7,6 +7,7 @@ interface StatCardProps {
   current: number;
   previous: number;
   series: number[];
+  loading?: boolean;
 }
 
 function Sparkline({ points }: { points: number[] }) {
@@ -31,7 +32,7 @@ function Sparkline({ points }: { points: number[] }) {
   );
 }
 
-export default function StatCard({ label, value, current, previous, series }: StatCardProps) {
+export default function StatCard({ label, value, current, previous, series, loading }: StatCardProps) {
   const change = percentChange(current, previous);
   const tone =
     change.direction === 'up' ? 'stat__delta--up' : change.direction === 'down' ? 'stat__delta--down' : '';
@@ -41,8 +42,8 @@ export default function StatCard({ label, value, current, previous, series }: St
       <div className="stat__value">{value}</div>
       <div className="stat__foot">
         <Sparkline points={series} />
-        <span className={`stat__delta ${tone}`}>{change.text}</span>
-        {change.direction !== 'flat' && (
+        <span className={`stat__delta ${tone}`}>{loading ? 'Compared with yesterday' : change.text}</span>
+        {!loading && change.direction !== 'flat' && (
           <IconTrend size={14} direction={change.direction} className={tone} />
         )}
       </div>
