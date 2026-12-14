@@ -47,7 +47,7 @@ export default function OverviewPage() {
     setPickedByUser(false);
   }, [site?.siteId]);
 
-  const metrics = useDayMetrics(token, site?.siteId ?? null, day);
+  const metrics = useDayMetrics(token, site?.siteId ?? null, day, site?.timezone);
 
   const occupancySeries = useMemo(
     () => metrics.occupancy.map((bucket) => ({ label: hourLabel(bucket.local), value: bucket.avg })),

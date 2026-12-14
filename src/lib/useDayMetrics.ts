@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
+import { zonedDayBounds } from './format';
 import type { DemographicBucket, DwellResponse, FootfallResponse, OccupancyBucket } from './types';
 
 export interface DayMetrics {
@@ -24,11 +25,7 @@ const empty: DayMetrics = {
   previousDwell: null,
 };
 
-function dayBounds(day: Date) {
-  const from = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0, 0).getTime();
-  const to = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999).getTime();
-  return { from, to };
-}
+
 
 /**
  * One day of analytics plus the day before, so the cards can compare with
@@ -36,7 +33,7 @@ function dayBounds(day: Date) {
  * and footfall first so the page fills in quickly, then demographics, dwell and
  * the comparison - because the staging endpoints are slow on wide aggregations.
  */
-export function useDayMetrics(token: string | null, siteId: string | null, day: Date | null) {
+export function useDayMetrics(token: string | null, siteId: string | null, day: Date | null, timeZone?: string) {
   const [state, setState] = useState<DayMetrics>(empty);
   const [attempt, setAttempt] = useState(0);
 
@@ -47,7 +44,7 @@ export function useDayMetrics(token: string | null, siteId: string | null, day: 
     let cancelled = false;
     setState((prev) => ({ ...prev, loading: true, error: null }));
 
-    const { from, to } = dayBounds(day);
+    const { from, to } = zonedDayBounds(day, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
     const previousFrom = from - 86_400_000;
 
     (async () => {
@@ -96,7 +93,7 @@ export function useDayMetrics(token: string | null, siteId: string | null, day: 
     return () => {
       cancelled = true;
     };
-  }, [token, siteId, day, attempt]);
+  }, [token, siteId, day, timeZone, attempt]);
 
   return { ...state, retry };
 }

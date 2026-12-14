@@ -92,3 +92,42 @@ export function initials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+/**
+ * The API buckets by the site's own timezone, so a "day" has to be that site's
+ * day, not the browser's. These helpers convert a calendar date into the UTC
+ * millisecond range for midnight to midnight in a given IANA zone.
+ */
+export function zoneOffsetMs(utcMs: number, timeZone: string): number {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const parts: Record<string, string> = {};
+  for (const part of formatter.formatToParts(new Date(utcMs))) parts[part.type] = part.value;
+  const asUtc = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour) % 24,
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return asUtc - utcMs;
+}
+
+export function zonedDayBounds(day: Date, timeZone: string): { from: number; to: number } {
+  const wallClock = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0, 0);
+  // Two passes settle the offset on either side of a daylight-saving change.
+  const firstOffset = zoneOffsetMs(wallClock, timeZone);
+  const from = wallClock - firstOffset;
+  const settledOffset = zoneOffsetMs(from, timeZone);
+  const start = wallClock - settledOffset;
+  return { from: start, to: start + 86_400_000 - 1 };
+}

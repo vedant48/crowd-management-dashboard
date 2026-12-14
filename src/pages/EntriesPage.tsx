@@ -4,7 +4,7 @@ import { useSites } from '../SiteContext';
 import { useLatestDataDay } from '../lib/useLatestDataDay';
 import { api } from '../lib/api';
 import type { EntryExitResponse } from '../lib/types';
-import { clockLabel, dwellLabel, initials, prettyDate } from '../lib/format';
+import { clockLabel, dwellLabel, initials, prettyDate, zonedDayBounds } from '../lib/format';
 import DayPicker from '../components/DayPicker';
 import { IconChevron } from '../components/Icons';
 
@@ -52,8 +52,7 @@ export default function EntriesPage() {
     if (!token || !site || !day) return;
     let cancelled = false;
     setLoading(true);
-    const from = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, 0, 0, 0).getTime();
-    const to = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 23, 59, 59, 999).getTime();
+    const { from, to } = zonedDayBounds(day, site.timezone);
     api
       .entryExit(token, site.siteId, from, to, page, PAGE_SIZE)
       .then((res) => {
