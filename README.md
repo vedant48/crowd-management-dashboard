@@ -23,11 +23,13 @@ Email and password, with a show/hide toggle on the password. A failed sign-in sh
 
 Three summary cards - live occupancy, today's footfall, average dwell time - each with a sparkline and a comparison against the same day before. Under them, the occupancy timeline for the day, then the demographics row: a donut with the male/female split and a line chart of both counts across the day.
 
+![Demographics row](docs/screenshots/overview-demographics.png)
+
 ### Crowd Entries
 
 ![Crowd entries table](docs/screenshots/entries.png)
 
-Every visit for the selected day, paginated ten at a time. A visitor who has not left yet shows `--` for exit and dwell, which is how you spot who is still inside.
+Every visit for the selected day, paginated ten at a time, newest first. Name, sex, zone, entry and exit times, dwell time and the zone's severity. A visitor who has not left yet is marked "Still inside" rather than shown a blank, which is how you spot who is in the building right now.
 
 ### Alerts
 
@@ -85,7 +87,7 @@ Because of that second point, the alerts panel has a **Demo events** toggle. It 
 
 ## Known gaps
 
-- **No gender on the entry records.** The brief asks for a Sex column, but `POST /api/analytics/entry-exit` returns `personName`, `zone`, `severity`, entry/exit times and dwell time - no gender. Another candidate raised the same thing in the Figma comments. Rather than invent a value, the column shows `--`; the male/female split is still there in aggregate on the demographics chart. One field on the backend fixes it.
+- **The entry-exit records do carry a `gender` field**, even though the Swagger schema for `POST /api/analytics/entry-exit` leaves it out, so the Sex column is filled from the response rather than guessed.
 - **Severity is per record, not per alert.** Entry records carry a `severity`, which is what the alerts use. The live alert payloads from the socket are matched onto the same shape.
 - **Live occupancy during a session** comes from the socket when it delivers an occupancy event, and otherwise shows the last hourly bucket for the day.
 
