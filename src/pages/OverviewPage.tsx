@@ -91,6 +91,15 @@ export default function OverviewPage() {
   const femaleShare = genderTotal ? 100 - maleShare : 0;
 
   const spark = occupancySeries.map((point) => point.value);
+  // A 24-hour occupancy series sits in a narrow band well above zero, so a
+  // zero-based axis flattens it. Start just under the day's low point, rounded
+  // down to a readable value, and say so under the chart.
+  const occupancyFloor = (() => {
+    const values = occupancySeries.map((point) => point.value).filter((value) => value > 0);
+    if (values.length === 0) return 0;
+    const lowest = Math.min(...values);
+    return Math.max(0, Math.floor((lowest * 0.9) / 10) * 10);
+  })();
   const dayIsEmpty = !metrics.loading && occupancySeries.every((point) => point.value === 0) && footfall === 0;
   const latestDayIsToday = latest.day ? latest.day.toDateString() === new Date().toDateString() : false;
 
@@ -207,7 +216,14 @@ export default function OverviewPage() {
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" />
-                <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} />
+                <YAxis
+                  domain={[occupancyFloor, 'auto']}
+                  allowDataOverflow
+                  tick={AXIS}
+                  tickLine={false}
+                  axisLine={false}
+                  width={48}
+                />
                 <Tooltip
                   contentStyle={{ borderRadius: 10, border: '1px solid #e4e8e7', fontSize: 12 }}
                   labelStyle={{ color: '#5f6d6b' }}
@@ -226,6 +242,12 @@ export default function OverviewPage() {
             </ResponsiveContainer>
           )}
         </div>
+        {!metrics.loading && !sitesLoading && occupancyFloor > 0 && (
+          <p className="chart-note">
+            Vertical axis starts at {occupancyFloor} so the day's changes stay readable; the tooltip shows exact
+            numbers.
+          </p>
+        )}
       </section>
 
       <p className="section-label" style={{ marginTop: 26 }}>

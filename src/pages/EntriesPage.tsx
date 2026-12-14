@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext';
 import { useSites } from '../SiteContext';
 import { useLatestDataDay } from '../lib/useLatestDataDay';
@@ -37,6 +37,11 @@ export default function EntriesPage() {
   const [day, setDay] = useState<Date>(() => new Date());
   const [pickedByUser, setPickedByUser] = useState(false);
   const [page, setPage] = useState(1);
+  // Completed visits are the useful default. The API pages newest-first over the
+  // whole day, and the newest visits are the ones still in the building, so the
+  // completed view pages from the end of the day backwards instead.
+  const [mode, setMode] = useState<'completed' | 'inside'>('completed');
+  const totalPagesRef = useRef<number | null>(null);
   const [data, setData] = useState<EntryExitResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,45 +55,85 @@ export default function EntriesPage() {
     setDay(new Date());
     setPickedByUser(false);
     setPage(1);
+    totalPagesRef.current = null;
   }, [site?.siteId]);
 
   useEffect(() => {
     setPage(1);
+    totalPagesRef.current = null;
   }, [day]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [mode]);
 
   useEffect(() => {
     if (!token || !site || !day) return;
     let cancelled = false;
     setLoading(true);
     const { from, to } = zonedDayBounds(day, site.timezone);
-    api
-      .entryExit(token, site.siteId, from, to, page, PAGE_SIZE)
-      .then((res) => {
+
+    const load = async () => {
+      try {
+        let known = totalPagesRef.current;
+        if (mode === 'completed' && known === null) {
+          // One cheap call to learn how many pages the day has, so the completed
+          // view can start at the far end. Cached, so it is not paid twice.
+          const first = await api.entryExit(token, site.siteId, from, to, 1, PAGE_SIZE);
+          if (cancelled) return;
+          known = first.totalPages;
+          totalPagesRef.current = known;
+        }
+        const target =
+          mode === 'completed' ? Math.max(1, (known ?? 1) - (page - 1)) : page;
+        const res = await api.entryExit(token, site.siteId, from, to, target, PAGE_SIZE);
         if (cancelled) return;
+        totalPagesRef.current = res.totalPages;
         setData(res);
         setError(null);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Could not load the entry records.');
-      })
-      .finally(() => {
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load the entry records.');
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    };
+
+    load();
     return () => {
       cancelled = true;
     };
-  }, [token, site, day, page, attempt]);
+  }, [token, site, day, page, mode, attempt]);
 
   const totalPages = data?.totalPages ?? 1;
   const pages = useMemo(() => pageWindow(page, Math.max(1, totalPages)), [page, totalPages]);
-  const records = data?.records ?? [];
+  const allRecords = data?.records ?? [];
+  const records = allRecords.filter((record) =>
+    mode === 'completed' ? Boolean(record.exitLocal) : !record.exitLocal,
+  );
 
   return (
     <>
       <div className="page-head">
         <h1>Crowd Entries</h1>
         <div className="page-head__actions">
+          <div className="segmented" role="group" aria-label="Which visits to show">
+            <button
+              type="button"
+              className={`segmented__btn ${mode === 'completed' ? 'is-active' : ''}`}
+              onClick={() => setMode('completed')}
+              aria-pressed={mode === 'completed'}
+            >
+              Completed
+            </button>
+            <button
+              type="button"
+              className={`segmented__btn ${mode === 'inside' ? 'is-active' : ''}`}
+              onClick={() => setMode('inside')}
+              aria-pressed={mode === 'inside'}
+            >
+              In venue now
+            </button>
+          </div>
           <DayPicker
             day={day}
             onChange={(next) => {
@@ -140,7 +185,11 @@ export default function EntriesPage() {
                 <tr>
                   <td colSpan={7}>
                     <div className="empty">
-                      No entries recorded for {prettyDate(day)}.
+                      {allRecords.length === 0
+                        ? `No entries recorded for ${prettyDate(day)}.`
+                        : mode === 'completed'
+                          ? 'No completed visits on this page.'
+                          : 'No visitors are inside on this page.'}
                     </div>
                   </td>
                 </tr>
