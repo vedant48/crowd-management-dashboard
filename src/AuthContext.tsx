@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ApiError,
-  api,
+  API_BASE,
+  SESSION_ENDED,
   clearSession,
   isTokenExpired,
   login as loginRequest,
@@ -41,25 +41,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setChecking(false);
       return;
     }
-    let cancelled = false;
-    api
-      .sites(stored)
-      .then(() => {
-        if (!cancelled) setChecking(false);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        // Only an actual rejection ends the session. A network hiccup or a slow
-        // staging API must not sign anyone out.
-        if (err instanceof ApiError && err.status === 401) {
-          clearSession();
-          setToken(null);
-          setUser(null);
-        }
-        setChecking(false);
-      });
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    let active = true;
+    void fetch(`${API_BASE}/api/sites`, {
+      headers: { Authorization: `Bearer ${stored}` },
+      cache: 'no-store',
+      signal: controller.signal,
+    }).then((response) => {
+      if (!active || readToken() !== stored) return;
+      if (response.status === 401 || response.status === 403) {
+        clearSession();
+        setToken(null);
+        setUser(null);
+      }
+    }).catch(() => {
+      // An outage is not a sign-out. The dashboard can show its retry state.
+    }).finally(() => {
+      window.clearTimeout(timer);
+      if (active) setChecking(false);
+    });
     return () => {
-      cancelled = true;
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
   }, []);
 
@@ -75,6 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     setUser(null);
   }, []);
+
+  useEffect(() => {
+    window.addEventListener(SESSION_ENDED, signOut);
+    return () => window.removeEventListener(SESSION_ENDED, signOut);
+  }, [signOut]);
 
   const value = useMemo(
     () => ({ token, user, checking, signIn, signOut }),

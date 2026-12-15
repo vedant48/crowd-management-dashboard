@@ -11,6 +11,7 @@ import type {
 export const API_BASE = 'https://hiring-dev.internal.kloudspot.com';
 const TOKEN_KEY = 'cms.token';
 const USER_KEY = 'cms.user';
+export const SESSION_ENDED = 'cms.session-ended';
 
 export interface SessionUser {
   email: string;
@@ -45,6 +46,9 @@ export function saveSession(token: string, user: SessionUser) {
 export function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('cms.cache:') || key.startsWith('cms.reportDay.')) sessionStorage.removeItem(key);
+  }
 }
 
 export class ApiError extends Error {
@@ -119,11 +123,15 @@ async function request<T>(path: string, init: RequestInit, attempt = 0): Promise
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
       const res = await fetch(`${API_BASE}${path}`, { ...init, signal: controller.signal });
-      if (res.status === 401) throw new ApiError('Your session expired. Please sign in again.', 401);
+      if (res.status === 401) {
+        const bearer = new Headers(init.headers).get('Authorization');
+        const current = readToken();
+        if (current && bearer === `Bearer ${current}`) window.dispatchEvent(new Event(SESSION_ENDED));
+        throw new ApiError('Your session expired. Please sign in again.', 401);
+      }
       if (!res.ok) {
         if ([502, 503, 504].includes(res.status) && attempt === 0) {
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          return request<T>(path, init, attempt + 1);
+          throw new ApiError('Temporary service error.', res.status);
         }
         throw new ApiError(
           res.status === 504 || res.status === 502
@@ -141,6 +149,10 @@ async function request<T>(path: string, init: RequestInit, attempt = 0): Promise
     } finally {
       clearTimeout(timer);
     }
+  }).catch(async (error: unknown) => {
+    if (attempt !== 0 || !(error instanceof ApiError) || error.message !== 'Temporary service error.') throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    return request<T>(path, init, attempt + 1);
   });
 }
 
@@ -188,7 +200,7 @@ async function post<T>(path: string, body: unknown, token: string): Promise<T> {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
-  writeCache(key, fresh);
+  if (readToken() === token) writeCache(key, fresh);
   return fresh;
 }
 

@@ -45,18 +45,18 @@ function writeCache(siteId: string, day: Date) {
  * from today's data immediately and swaps to the found day when it arrives.
  */
 export function useLatestDataDay(token: string | null, siteId: string | null) {
-  const [state, setState] = useState<{ loading: boolean; day: Date | null }>({ loading: true, day: null });
+  const [state, setState] = useState<{ siteId?: string; loading: boolean; day: Date | null }>({ loading: true, day: null });
 
   useEffect(() => {
     if (!token || !siteId) return;
     const cached = readCache(siteId);
     if (cached) {
-      setState({ loading: false, day: cached });
+      setState({ siteId, loading: false, day: cached });
       return;
     }
 
     let cancelled = false;
-    setState({ loading: true, day: null });
+    setState({ siteId, loading: true, day: null });
 
     (async () => {
       // Give the visible dashboard first use of the request queue.
@@ -72,14 +72,14 @@ export function useLatestDataDay(token: string | null, siteId: string | null) {
           if (latest) {
             const day = parseLocal(latest.local);
             writeCache(siteId, day);
-            if (!cancelled) setState({ loading: false, day });
+            if (!cancelled) setState({ siteId, loading: false, day });
             return;
           }
         } catch {
           /* try the next window; a failure here must not block the dashboard */
         }
       }
-      if (!cancelled) setState({ loading: false, day: null });
+      if (!cancelled) setState({ siteId, loading: false, day: null });
     })();
 
     return () => {
@@ -87,5 +87,5 @@ export function useLatestDataDay(token: string | null, siteId: string | null) {
     };
   }, [token, siteId]);
 
-  return state;
+  return state.siteId === siteId ? state : { loading: true, day: null };
 }

@@ -7,7 +7,7 @@ import AlertsPanel from './AlertsPanel';
 import { IconBell, IconHome, IconLogout, IconMenu, IconPin, IconTable, KloudspotMark } from './Icons';
 import { initials } from '../lib/format';
 
-function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
+function Topbar({ navOpen, onOpenNav }: { navOpen: boolean; onOpenNav: () => void }) {
   const { sites, site, selectSite } = useSites();
   const { unread } = useRealtime();
   const { user } = useAuth();
@@ -15,7 +15,7 @@ function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
 
   return (
     <header className="topbar">
-      <button type="button" className="icon-btn nav-toggle" onClick={onOpenNav} aria-label="Open navigation">
+      <button type="button" className="icon-btn nav-toggle" onClick={onOpenNav} aria-label="Open navigation" aria-controls="site-navigation" aria-expanded={navOpen}>
         <IconMenu size={18} />
       </button>
       <span className="topbar__title">Crowd Solutions</span>
@@ -59,13 +59,13 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   return (
-    <aside className={`sidebar ${open ? 'is-open' : ''}`}>
+    <aside id="site-navigation" className={`sidebar ${open ? 'is-open' : ''}`}>
       <div className="sidebar__brand">
         <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <KloudspotMark size={26} />
           <span style={{ color: '#fff', fontWeight: 600, fontSize: 15, letterSpacing: '-0.2px' }}>kloudspot</span>
         </div>
-        <IconMenu size={17} />
+        <button type="button" className="icon-btn drawer-close" aria-label="Close navigation" onClick={onClose}><span aria-hidden="true">×</span></button>
       </div>
 
       <nav className="sidebar__nav">
@@ -115,7 +115,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
           {navOpen && <div className="drawer-backdrop" onClick={() => setNavOpen(false)} />}
           <div className="main">
-            <Topbar onOpenNav={() => setNavOpen(true)} />
+            <Topbar navOpen={navOpen} onOpenNav={() => setNavOpen(true)} />
             <main className="content">{children}</main>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useAuth } from './AuthContext';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { connectRealtime, type OccupancyUpdate } from './lib/socket';
 import type { LiveAlert, Severity } from './lib/types';
@@ -49,21 +50,13 @@ function makeSampleAlert(
 }
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
+  const { token } = useAuth();
   const [connected, setConnected] = useState(false);
   const [alerts, setAlerts] = useState<FeedAlert[]>([]);
   const [latestOccupancy, setLatestOccupancy] = useState<OccupancyUpdate | null>(null);
   const [demoMode, setDemoMode] = useState(false);
   const [unread, setUnread] = useState(0);
   const timerRef = useRef<number | null>(null);
-
-  // Read the token from storage so a sign-in or sign-out reconnects the socket.
-  useEffect(() => {
-    const sync = () => setToken(localStorage.getItem('cms.token'));
-    sync();
-    const interval = window.setInterval(sync, 2000);
-    return () => window.clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     if (!token) {

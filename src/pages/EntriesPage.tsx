@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../AuthContext';
 import { useSites } from '../SiteContext';
+import { useReportDay } from '../lib/useReportDay';
 import { useLatestDataDay } from '../lib/useLatestDataDay';
 import { api } from '../lib/api';
 import type { EntryExitRecord, EntryExitResponse } from '../lib/types';
@@ -34,8 +35,7 @@ export default function EntriesPage() {
   const { token } = useAuth();
   const { site } = useSites();
   const latest = useLatestDataDay(token, site?.siteId ?? null);
-  const [day, setDay] = useState<Date>(() => new Date());
-  const [pickedByUser, setPickedByUser] = useState(false);
+  const { day, setDay } = useReportDay(site?.siteId, latest.day);
   const [page, setPage] = useState(1);
   // Completed visits are the useful default. The API pages newest-first over the
   // whole day, and the newest visits are the ones still in the building, so the
@@ -48,12 +48,6 @@ export default function EntriesPage() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!pickedByUser && latest.day) setDay(latest.day);
-  }, [latest.day, pickedByUser]);
-
-  useEffect(() => {
-    setDay(new Date());
-    setPickedByUser(false);
     setPage(1);
     totalPagesRef.current = null;
   }, [site?.siteId]);
@@ -148,10 +142,7 @@ export default function EntriesPage() {
           </div>
           <DayPicker
             day={day}
-            onChange={(next) => {
-              setPickedByUser(true);
-              setDay(next);
-            }}
+            onChange={setDay}
           />
         </div>
       </div>

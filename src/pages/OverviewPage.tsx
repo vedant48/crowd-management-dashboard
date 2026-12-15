@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { useAuth } from '../AuthContext';
 import { useSites } from '../SiteContext';
+import { useReportDay } from '../lib/useReportDay';
 import { useRealtime } from '../RealtimeContext';
 import { useLatestDataDay } from '../lib/useLatestDataDay';
 import { useDayMetrics } from '../lib/useDayMetrics';
@@ -35,18 +36,7 @@ export default function OverviewPage() {
   const { site, loading: sitesLoading, error: sitesError } = useSites();
   const { latestOccupancy } = useRealtime();
   const latest = useLatestDataDay(token, site?.siteId ?? null);
-  const [day, setDay] = useState<Date>(() => new Date());
-  const [pickedByUser, setPickedByUser] = useState(false);
-
-  // Swap to the most recent day with activity unless the reader already chose a date.
-  useEffect(() => {
-    if (!pickedByUser && latest.day) setDay(latest.day);
-  }, [latest.day, pickedByUser]);
-
-  useEffect(() => {
-    setDay(new Date());
-    setPickedByUser(false);
-  }, [site?.siteId]);
+  const { day, setDay } = useReportDay(site?.siteId, latest.day);
 
   const metrics = useDayMetrics(token, site?.siteId ?? null, day, site?.timezone);
   const [slow, setSlow] = useState(false);
@@ -119,10 +109,7 @@ export default function OverviewPage() {
         <div className="page-head__actions">
           <DayPicker
             day={day}
-            onChange={(next) => {
-              setPickedByUser(true);
-              setDay(next);
-            }}
+            onChange={setDay}
           />
         </div>
       </div>
