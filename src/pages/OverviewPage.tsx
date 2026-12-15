@@ -86,11 +86,10 @@ export default function OverviewPage() {
   const femaleShare = genderTotal ? 100 - maleShare : 0;
 
   const spark = occupancySeries.map((point) => point.value);
-  // A 24-hour occupancy series sits in a narrow band well above zero, so a
-  // zero-based axis flattens it. Start just under the day's low point, rounded
-  // down to a readable value, and say so under the chart.
+  // Zoom only when every bucket is above zero. The axis must include the
+  // whole series, including quiet hours and days with only a few active hours.
   const occupancyFloor = (() => {
-    const values = occupancySeries.map((point) => point.value).filter((value) => value > 0);
+    const values = occupancySeries.map((point) => point.value).filter(Number.isFinite);
     if (values.length === 0) return 0;
     const lowest = Math.min(...values);
     return Math.max(0, Math.floor((lowest * 0.9) / 10) * 10);
@@ -120,7 +119,7 @@ export default function OverviewPage() {
             No activity recorded on {prettyDate(day)} for {site?.name ?? 'this site'}.
             {latest.day && !latestDayIsToday
               ? ' The most recent day with data is ' + prettyDate(latest.day) + '.'
-              : ' The generator behind these endpoints is not running, so today has no rows yet.'}
+              : ' Try a different report date to look for recorded activity.'}
           </span>
           {latest.day && !latestDayIsToday && (
             <button
@@ -210,7 +209,6 @@ export default function OverviewPage() {
                 <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} interval={hourInterval} />
                 <YAxis
                   domain={[occupancyFloor, 'auto']}
-                  allowDataOverflow
                   tick={axisTick}
                   tickLine={false}
                   axisLine={false}
@@ -219,11 +217,12 @@ export default function OverviewPage() {
                 <Tooltip
                   contentStyle={{ borderRadius: 10, border: '1px solid #e4e8e7', fontSize: 12 }}
                   labelStyle={{ color: '#5f6d6b' }}
-                  formatter={(value) => [Math.round(Number(value)), 'People']}
+                  formatter={(value) => [value, 'Average people']}
                 />
                 <Area
                   type="monotone"
                   dataKey="value"
+                  baseValue={occupancyFloor}
                   stroke="#2b8f86"
                   strokeWidth={1.8}
                   fill="url(#occupancyFill)"

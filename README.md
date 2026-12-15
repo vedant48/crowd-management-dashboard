@@ -21,7 +21,7 @@ Email and password, with a show/hide toggle on the password. A failed sign-in sh
 
 ![Overview dashboard](docs/screenshots/overview.png)
 
-Three summary cards - live occupancy, today's footfall, average dwell time - each with a sparkline and a comparison against the same day before. Under them, the occupancy timeline for the day, then the demographics row: a donut with the male/female split and a line chart of both counts across the day. Occupancy over a day sits in a narrow band well above zero, so the vertical axis starts at a rounded value just under the day's low point and says so under the chart; the tooltip reports the exact bucket value.
+Three summary cards - live occupancy, today's footfall, average dwell time - each with a sparkline and a comparison against the same day before. Under them, the occupancy timeline for the day, then the demographics row: a donut with the male/female split and a line chart of both counts across the day. The vertical axis can start at a rounded value below the day's low point when every bucket is above zero. The chart notes when it does this, and the tooltip shows the exact hourly average.
 
 ![Demographics row](docs/screenshots/overview-demographics.png)
 
@@ -79,7 +79,7 @@ So `src/lib/socket.ts` subscribes to the likely event names **and** to every eve
 
 Two things about the staging environment are worth knowing before you open the demo.
 
-**The dataset does not cover today.** The analytics endpoints read whatever the simulator has written, and the simulator is not running right now. For the staging sites the recorded activity sits in a fixed window in the past, so a dashboard that insists on "today" shows zeros and an empty table. This app opens on the most recent day that actually has activity and says so in a line above the cards; the date control moves anywhere you like, and picking a date yourself stops the automatic jump.
+**Staging activity varies by site and day.** The dashboard looks for the latest day with activity unless you choose a report date. The selected site and the date you picked survive a reload; you can use the date control to check other days.
 
 **The staging accounts cannot start the simulator.** `GET /api/sim/start` returns `403 You are not authorised to run simulation` for both `test@test.com` and `dummy@example.com`. So live socket events only appear while Kloudspot has the generator running.
 
