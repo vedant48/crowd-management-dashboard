@@ -170,7 +170,7 @@ export default function EntriesPage() {
       )}
 
       <section className="card table-card">
-        <div className="table-scroll">
+        <div className="table-scroll entries-table-wrap">
           <table className="entries">
             <thead>
               <tr>
@@ -238,6 +238,65 @@ export default function EntriesPage() {
                 ))}
             </tbody>
           </table>
+        </div>
+
+        <div className="entry-cards">
+          {loading &&
+            Array.from({ length: 4 }).map((_, index) => (
+              <div className="entry-card" key={`card-skeleton-${index}`}>
+                <div className="skeleton" style={{ height: 14, width: '60%' }} />
+                <div className="skeleton" style={{ height: 12, width: '80%', marginTop: 10 }} />
+              </div>
+            ))}
+
+          {!loading && !error && records.length === 0 && (
+            <p className="empty">
+              {allRecords.length === 0
+                ? `No entries recorded for ${prettyDate(day)}.`
+                : mode === 'completed'
+                  ? 'No completed visits on this page.'
+                  : 'No visitors are inside on this page.'}
+            </p>
+          )}
+
+          {!loading &&
+            records.map((record) => (
+              <article className="entry-card" key={`card-${record.personId}-${record.entryUtc}`}>
+                <div className="entry-card__top">
+                  <div className="person">
+                    <span className="avatar" style={{ width: 26, height: 26, fontSize: 10 }}>
+                      {initials(record.personName)}
+                    </span>
+                    <span className="person__name">{record.personName}</span>
+                  </div>
+                  <span className={`pill pill--${record.severity}`} style={{ fontSize: 10.5 }}>
+                    {record.severity}
+                  </span>
+                </div>
+                <dl className="entry-card__grid">
+                  <div>
+                    <dt>Sex</dt>
+                    <dd>{sexLabel(record.gender)}</dd>
+                  </div>
+                  <div>
+                    <dt>Zone</dt>
+                    <dd>{record.zoneName}</dd>
+                  </div>
+                  <div>
+                    <dt>Entry</dt>
+                    <dd>{clockLabel(record.entryLocal)}</dd>
+                  </div>
+                  <div>
+                    <dt>Exit</dt>
+                    <dd>{record.exitLocal ? clockLabel(record.exitLocal) : 'Still inside'}</dd>
+                  </div>
+                  <div>
+                    <dt>Dwell</dt>
+                    <dd>{record.dwellMinutes === null ? '--' : dwellLabel(record.dwellMinutes)}</dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
         </div>
 
         <div className="pagination">

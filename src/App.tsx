@@ -12,7 +12,8 @@ function Protected({ children }: { children: React.ReactNode }) {
 }
 
 function Root() {
-  const { token } = useAuth();
+  const { token, checking } = useAuth();
+  if (checking) return <div className="boot" aria-busy="true" />;
   return (
     <Routes>
       <Route path="/login" element={token ? <Navigate to="/" replace /> : <LoginPage />} />

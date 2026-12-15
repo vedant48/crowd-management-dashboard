@@ -7,7 +7,7 @@ import AlertsPanel from './AlertsPanel';
 import { IconBell, IconHome, IconLogout, IconMenu, IconPin, IconTable, KloudspotMark } from './Icons';
 import { initials } from '../lib/format';
 
-function Topbar() {
+function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
   const { sites, site, selectSite } = useSites();
   const { unread } = useRealtime();
   const { user } = useAuth();
@@ -15,6 +15,9 @@ function Topbar() {
 
   return (
     <header className="topbar">
+      <button type="button" className="icon-btn nav-toggle" onClick={onOpenNav} aria-label="Open navigation">
+        <IconMenu size={18} />
+      </button>
       <span className="topbar__title">Crowd Solutions</span>
       <span className="topbar__divider" />
       <div className="site-select">
@@ -52,11 +55,11 @@ function Topbar() {
   );
 }
 
-function Sidebar() {
+function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${open ? 'is-open' : ''}`}>
       <div className="sidebar__brand">
         <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           <KloudspotMark size={26} />
@@ -66,11 +69,20 @@ function Sidebar() {
       </div>
 
       <nav className="sidebar__nav">
-        <NavLink to="/" end className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}>
+        <NavLink
+          to="/"
+          end
+          onClick={onClose}
+          className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}
+        >
           <IconHome />
           <span>Overview</span>
         </NavLink>
-        <NavLink to="/entries" className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}>
+        <NavLink
+          to="/entries"
+          onClick={onClose}
+          className={({ isActive }) => `nav-item ${isActive ? 'is-active' : ''}`}
+        >
           <IconTable />
           <span>Crowd Entries</span>
         </NavLink>
@@ -81,6 +93,7 @@ function Sidebar() {
           type="button"
           className="nav-item"
           onClick={() => {
+            onClose();
             signOut();
             navigate('/login', { replace: true });
           }}
@@ -94,13 +107,15 @@ function Sidebar() {
 }
 
 export default function AppShell({ children }: { children: ReactNode }) {
+  const [navOpen, setNavOpen] = useState(false);
   return (
     <SiteProvider>
       <RealtimeProvider>
         <div className="shell">
-          <Sidebar />
+          <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
+          {navOpen && <div className="drawer-backdrop" onClick={() => setNavOpen(false)} />}
           <div className="main">
-            <Topbar />
+            <Topbar onOpenNav={() => setNavOpen(true)} />
             <main className="content">{children}</main>
           </div>
         </div>

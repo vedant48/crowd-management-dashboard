@@ -21,6 +21,7 @@ import { useDayMetrics } from '../lib/useDayMetrics';
 import { countLabel, dwellClock, hourLabel, prettyDate } from '../lib/format';
 import StatCard from '../components/StatCard';
 import DayPicker from '../components/DayPicker';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const AXIS = { fontSize: 11, fill: '#7d8a88' };
 const GRID = '#eef1f0';
@@ -49,6 +50,10 @@ export default function OverviewPage() {
 
   const metrics = useDayMetrics(token, site?.siteId ?? null, day, site?.timezone);
   const [slow, setSlow] = useState(false);
+  // On a phone the 24 hourly ticks collide, so thin them out and shrink the type.
+  const narrow = useMediaQuery('(max-width: 680px)');
+  const axisTick = narrow ? { fontSize: 10, fill: '#7d8a88' } : AXIS;
+  const hourInterval: number | 'preserveStartEnd' = narrow ? 2 : 'preserveStartEnd';
 
   useEffect(() => {
     if (!metrics.loading) {
@@ -215,14 +220,14 @@ export default function OverviewPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
-                <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} interval={hourInterval} />
                 <YAxis
                   domain={[occupancyFloor, 'auto']}
                   allowDataOverflow
-                  tick={AXIS}
+                  tick={axisTick}
                   tickLine={false}
                   axisLine={false}
-                  width={48}
+                  width={44}
                 />
                 <Tooltip
                   contentStyle={{ borderRadius: 10, border: '1px solid #e4e8e7', fontSize: 12 }}
@@ -329,8 +334,8 @@ export default function OverviewPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={demographicSeries} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
                   <CartesianGrid stroke={GRID} vertical={false} />
-                  <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval="preserveStartEnd" />
-                  <YAxis tick={AXIS} tickLine={false} axisLine={false} width={48} />
+                  <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={{ stroke: GRID }} interval={hourInterval} />
+                  <YAxis tick={axisTick} tickLine={false} axisLine={false} width={44} />
                   <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #e4e8e7', fontSize: 12 }} />
                   <Line type="monotone" dataKey="male" stroke="#2b8f86" strokeWidth={1.8} dot={false} />
                   <Line type="monotone" dataKey="female" stroke="#a8dbd4" strokeWidth={1.8} dot={false} />

@@ -17,6 +17,12 @@ export interface SessionUser {
   name: string;
 }
 
+export function isTokenExpired(token: string): boolean {
+  const { exp } = decodeJwt(token);
+  if (typeof exp !== 'number') return false;
+  return exp * 1000 <= Date.now();
+}
+
 export function readToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
