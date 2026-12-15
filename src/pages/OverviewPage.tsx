@@ -193,7 +193,7 @@ export default function OverviewPage() {
             </span>
           </div>
         </div>
-        <div className="card__body" style={{ height: 288 }}>
+        <div className="card__body timeline" style={{ height: 288 }}>
           {metrics.loading || sitesLoading ? (
             <ChartSkeleton height={250} />
           ) : (
@@ -313,7 +313,7 @@ export default function OverviewPage() {
               </span>
             </div>
           </div>
-          <div className="card__body" style={{ height: 296 }}>
+          <div className="card__body timeline" style={{ height: 296 }}>
             {metrics.loading ? (
               <ChartSkeleton height={260} />
             ) : (

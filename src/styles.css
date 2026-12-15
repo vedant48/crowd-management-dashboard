@@ -535,7 +535,7 @@ table.entries tbody tr:hover { background: #fafbfb; }
   .page-head { flex-wrap: wrap; gap: 10px; }
   .page-head__actions { width: 100%; flex-wrap: wrap; gap: 8px; }
   .login__inner { width: 92vw; }
-  .card__body { height: 220px !important; }
+  .timeline { height: 220px !important; }
   .chart-note { margin: 0 14px 12px; }
   .segmented__btn { padding: 7px 10px; }
 }
